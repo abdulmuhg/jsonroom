@@ -1,5 +1,10 @@
 # JSONRoom
 
+[![CI](https://github.com/abdulmuhg/jsonroom/actions/workflows/ci.yml/badge.svg)](https://github.com/abdulmuhg/jsonroom/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+[![Live](https://img.shields.io/badge/live-jsonroom.abdulmughnialfikri.com-2ea44f)](https://jsonroom.abdulmughnialfikri.com)
+![React](https://img.shields.io/badge/React-TypeScript-3178C6?logo=typescript&logoColor=white)
+
 A quiet, ad-free room for your JSON. A viewer, formatter, fixer, and side-by-side diff tool built for debugging API responses with your team — especially when you're sharing your screen.
 
 Live at **[jsonroom.abdulmughnialfikri.com](https://jsonroom.abdulmughnialfikri.com)**. Contribute at **[github.com/abdulmuhg/jsonroom](https://github.com/abdulmuhg/jsonroom)**.
@@ -16,6 +21,8 @@ Most online JSON tools are loud — ads, upsells, "sign in to save" nags, and te
 - **Look good on a projector or Zoom share**, with a high-contrast dark theme designed for readability
 
 ## Meet Mr. J
+
+<p align="center"><img src="public/door-scene.png" alt="Mr. J, a red panda in a bow tie, holding the door of JSONRoom open" width="320"></p>
 
 JSONRoom is hosted by **Mr. J** — a polite fellow who opens the door when you arrive. First-time visitors get a brief JRPG-style intro; regulars never see it again. You can also replay the intro anytime from the header, or link directly with `?intro=1`.
 
