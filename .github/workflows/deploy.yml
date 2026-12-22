@@ -65,30 +65,35 @@ jobs:
     permissions: {}
     steps:
       # Plain ssh (preinstalled on the runner), as in vps-stack's deploy-app.yml.
+      #
+      # The server side is vps-stack's scripts/deploy.sh, reached through
+      # scripts/ci-ssh-gate.sh: it rewrites IMAGE_TAG in /opt/stack/jsonroom/.env,
+      # pulls, restarts and runs verify.sh, the same steps this job used to send
+      # as its own script. Once the deploy key carries the gate as a forced
+      # command (vps-stack README, "Locking the CI deploy key"), "deploy <app>
+      # <tag>" is all it can run, so this public repo's secret can no longer give
+      # anyone a shell on the server. Before that, the shell runs the gate with
+      # the same words, so this step works either way.
+      #
+      # Host key: pinned when the repo has an SSH_KNOWN_HOSTS secret (the
+      # server's line from `ssh-keyscan -t ed25519 <host>`); otherwise
+      # accept-new, as before.
       - name: Deploy over SSH
         env:
           SSH_HOST: ${{ secrets.SSH_HOST }}
           SSH_USER: ${{ secrets.SSH_USER }}
           SSH_KEY: ${{ secrets.SSH_KEY }}
+          SSH_KNOWN_HOSTS: ${{ secrets.SSH_KNOWN_HOSTS }}
           TAG: ${{ needs.build.outputs.tag }}
         run: |
           install -m 700 -d ~/.ssh
           printf '%s\n' "$SSH_KEY" > ~/.ssh/deploy_key
           chmod 600 ~/.ssh/deploy_key
-          ssh -i ~/.ssh/deploy_key -o BatchMode=yes -o StrictHostKeyChecking=accept-new \
+          hostcheck=accept-new
+          if [ -n "${SSH_KNOWN_HOSTS}" ]; then
+            printf '%s\n' "$SSH_KNOWN_HOSTS" > ~/.ssh/known_hosts
+            hostcheck=yes
+          fi
+          ssh -i ~/.ssh/deploy_key -o BatchMode=yes -o StrictHostKeyChecking="$hostcheck" \
             -o ConnectTimeout=20 -o ServerAliveInterval=15 \
-            "$SSH_USER@$SSH_HOST" bash -s -- "$TAG" <<'REMOTE'
-          set -euo pipefail
-          tag="$1"
-          cd /opt/stack/jsonroom
-          # Rewrite the pinned tag, then pull. Rollback is the same edit
-          # with an older SHA.
-          sed -i "s|^IMAGE_TAG=.*|IMAGE_TAG=${tag}|" .env
-          grep '^IMAGE_TAG=' .env
-          docker compose pull
-          docker compose up -d
-          docker image prune -f
-          # Fails the job unless the container is healthy, runs this tag and
-          # answers through Caddy (vps-stack's scripts/verify.sh).
-          /opt/stack/scripts/verify.sh jsonroom
-          REMOTE
+            "$SSH_USER@$SSH_HOST" /opt/stack/scripts/ci-ssh-gate.sh deploy jsonroom "$TAG"
